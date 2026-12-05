@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import PageLayout from '../components/PageLayout'
 import SocialDock from '../components/SocialDock'
+import ScriptName from '../components/ScriptName'
 import { useTypewriter } from '../hooks/useTypewriter'
 import homeCss from '../styles/home.css?inline'
 
@@ -15,8 +16,9 @@ const CONTACT_LINKS = [
 
 // The photos themselves are CSS backgrounds (li:nth-child rules in home.css).
 const SLIDE_COUNT = 6
-const FIRST_CHANGE_DELAY_MS = 3000
-const SLIDE_INTERVAL_MS = 8000
+const SLIDE_INTERVAL_MS = 6500 // also drives the fill of the pager bar (--slide-ms in home.css)
+// The edge each photo scans in from, in turn (home.css reads data-from).
+const SLIDE_DIRECTIONS = ['top', 'right', 'bottom', 'left']
 
 // Chat widget (Botpress). The second script holds the bot's configuration and
 // needs the first one to be loaded already, so they are added one after the other.
@@ -40,29 +42,24 @@ function loadScriptsInOrder(urls) {
 }
 
 // Index of the photo to show: starts at the first one, then moves on every few seconds.
+// showSlide(index) jumps to a photo; because the timer restarts after every change,
+// a photo the visitor picked is shown for the full time too.
 function useSlideshow(slideCount) {
   const [activeSlide, setActiveSlide] = useState(0)
 
   useEffect(() => {
-    let intervalId
-    const startTimer = setTimeout(() => {
-      intervalId = setInterval(() => {
-        setActiveSlide((current) => (current + 1) % slideCount)
-      }, SLIDE_INTERVAL_MS)
-    }, FIRST_CHANGE_DELAY_MS)
+    const timerId = setTimeout(() => {
+      setActiveSlide((current) => (current + 1) % slideCount)
+    }, SLIDE_INTERVAL_MS)
+    return () => clearTimeout(timerId)
+  }, [activeSlide, slideCount])
 
-    return () => {
-      clearTimeout(startTimer)
-      clearInterval(intervalId)
-    }
-  }, [slideCount])
-
-  return activeSlide
+  return [activeSlide, setActiveSlide]
 }
 
 export default function Home() {
   const { text: typedRole, isTyping } = useTypewriter(ROLES)
-  const activeSlide = useSlideshow(SLIDE_COUNT)
+  const [activeSlide, showSlide] = useSlideshow(SLIDE_COUNT)
 
   // The chat widget is not needed to read the page, so it loads once the
   // browser is idle (or after 4s at most) instead of competing with the first paint.
@@ -99,16 +96,39 @@ export default function Home() {
             <div className="row full-height justify-content-center">
               <div className="col-lg-10 col-xl-8 align-self-center padding-tb">
                 <div className="section mx-auto text-center slider-height-padding">
-                  <ul>
-                    {Array.from({ length: SLIDE_COUNT }, (_, index) => (
-                      <li key={index} className={index === activeSlide ? 'slide active' : 'slide'}></li>
-                    ))}
-                  </ul>
+                  {/* data-tilt: the photo leans toward the pointer inside its frame (usePointerEffects.js). */}
+                  <div className="photo-stage" data-tilt>
+                    <ul>
+                      {Array.from({ length: SLIDE_COUNT }, (_, index) => (
+                        <li
+                          key={index}
+                          className={index === activeSlide ? 'slide active' : 'slide'}
+                          data-from={SLIDE_DIRECTIONS[index % SLIDE_DIRECTIONS.length]}
+                        ></li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               </div>
             </div>
+
+            {/* One bar per photo: the current one fills up over the time the photo is shown. */}
+            <div className="slide-pager" style={{ '--slide-ms': SLIDE_INTERVAL_MS + 'ms' }}>
+              {Array.from({ length: SLIDE_COUNT }, (_, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  className={index === activeSlide ? 'pager-dot is-active' : 'pager-dot'}
+                  aria-label={'Show photo ' + (index + 1)}
+                  aria-current={index === activeSlide ? 'true' : undefined}
+                  onClick={() => showSlide(index)}
+                >
+                  <i></i>
+                </button>
+              ))}
+            </div>
           </div>
-          <h1>Abhimanyu Surendran</h1>
+          <ScriptName text="Abhimanyu Surendran" />
         </div>
       </main>
     </PageLayout>

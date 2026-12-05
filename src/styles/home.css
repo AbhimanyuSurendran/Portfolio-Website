@@ -177,6 +177,14 @@ body:not(.dark-mode) .bubble {
     box-shadow: var(--shadow-panel), inset 0 1px 0 var(--glass-highlight);
 }
 
+/* The photo sits on a stage that leans toward the pointer (tilt is written by
+   usePointerEffects.js) while the glass frame behind it stays still. */
+.photo-stage {
+    position: absolute;
+    inset: 0;
+    transition: transform 0.9s var(--ease-out);
+}
+
 .profile-container ul {
     position: absolute;
     inset: 0;
@@ -187,20 +195,193 @@ body:not(.dark-mode) .bubble {
     overflow: hidden;
 }
 
-/* Each slide is one profile photo; the existing script toggles .active. */
+/* Each slide is one profile photo; the component toggles .active.
+   A new photo "scans" in from the top behind a glowing line, over the old one,
+   which stays visible underneath until the scan is done and then disappears.
+   Only clip-path, transform and opacity change. */
 .profile-container ul li {
     position: absolute;
     inset: 0;
+    z-index: 1;
     background-size: cover;
     background-position: center top;
     opacity: 0;
-    transform: scale(1.06);
-    transition: opacity 1.4s var(--ease-out), transform 6s var(--ease-out);
+    transform: scale(1.1);
+    /* Leaving: wait for the next photo's scan (1.2s) before disappearing. */
+    transition: opacity 0.01s linear 1.3s, transform 7s var(--ease-out);
+}
+
+/* Where a photo's scan starts. --clip-from hides the photo completely at that edge,
+   --line-from puts the scan line just outside it, and --line-dir points the
+   line's gradient so the bright edge is the one that leads the reveal. */
+.profile-container ul li[data-from="top"] {
+    --clip-from: inset(0 0 100% 0);
+    --line-from: translateY(-100%);
+    --line-dir: to bottom;
+}
+
+.profile-container ul li[data-from="right"] {
+    --clip-from: inset(0 0 0 100%);
+    --line-from: translateX(100%);
+    --line-dir: to left;
+}
+
+.profile-container ul li[data-from="bottom"] {
+    --clip-from: inset(100% 0 0 0);
+    --line-from: translateY(100%);
+    --line-dir: to top;
+}
+
+.profile-container ul li[data-from="left"] {
+    --clip-from: inset(0 100% 0 0);
+    --line-from: translateX(-100%);
+    --line-dir: to right;
 }
 
 .profile-container ul li.active {
+    z-index: 2;
     opacity: 1;
     transform: scale(1);
+    transition: opacity 0s, transform 7s var(--ease-out);
+    animation: slideScanIn 1.2s cubic-bezier(0.65, 0, 0.25, 1) both;
+}
+
+@keyframes slideScanIn {
+    from { clip-path: var(--clip-from); }
+    to { clip-path: inset(0 0 0 0); }
+}
+
+/* The scan line: a box as big as the photo whose leading edge is a bright line.
+   It slides in with the same timing as the reveal, so the line always sits
+   on the edge of the new photo. */
+.profile-container ul li.active::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        var(--line-dir),
+        transparent calc(100% - 90px),
+        color-mix(in srgb, var(--iri-4) 28%, transparent) calc(100% - 4px),
+        #fff calc(100% - 2px),
+        color-mix(in srgb, var(--iri-2) 70%, transparent) 100%
+    );
+    pointer-events: none;
+    animation: slideScanLine 1.2s cubic-bezier(0.65, 0, 0.25, 1) both;
+}
+
+@keyframes slideScanLine {
+    from { transform: var(--line-from); opacity: 1; }
+    85% { opacity: 1; }
+    to { transform: none; opacity: 0; }
+}
+
+/* Very faint horizontal lines over the photo, like a display. */
+.profile-container ul::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px);
+    pointer-events: none;
+}
+
+/* A band of light sweeps across the photo now and then, like a hologram catching the light. */
+.profile-container ul::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.22) 50%, transparent 62%);
+    transform: translateX(-130%);
+    pointer-events: none;
+    animation: photoSheen 7s ease-in-out 2.5s infinite;
+}
+
+@keyframes photoSheen {
+    0%, 55% { transform: translateX(-130%); }
+    85%, 100% { transform: translateX(130%); }
+}
+
+/* ---- Pager: one bar per photo, the current one fills over the time it is shown ---- */
+.slide-pager {
+    position: absolute;
+    left: 50%;
+    bottom: -38px;
+    display: flex;
+    gap: 2px;
+    transform: translateX(-50%);
+}
+
+.pager-dot {
+    display: grid;
+    place-items: center;
+    height: 22px; /* the touch area is bigger than the bar you see */
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pager-dot i {
+    position: relative;
+    display: block;
+    width: 22px;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--text-1) 22%, transparent);
+    transition: width 0.5s var(--ease-out);
+}
+
+.pager-dot.is-active i {
+    width: 40px;
+    box-shadow: 0 0 10px color-mix(in srgb, var(--iri-4) 55%, transparent);
+}
+
+.pager-dot i::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--iri-4), var(--iri-2));
+    transform: scaleX(0);
+    transform-origin: left center;
+}
+
+.pager-dot.is-active i::after {
+    animation: pagerFill var(--slide-ms) linear forwards;
+}
+
+@keyframes pagerFill {
+    to { transform: scaleX(1); }
+}
+
+.pager-dot:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    /* No scan: the new photo simply fades in over the old one. */
+    .profile-container ul li.active {
+        animation: none;
+    }
+
+    .profile-container ul li.active::after,
+    .profile-container ul::after {
+        display: none;
+    }
+
+    .profile-container ul li {
+        transition: opacity 0.6s ease;
+    }
+
+    .pager-dot.is-active i::after {
+        animation: none;
+        transform: scaleX(1);
+    }
 }
 
 .profile-container ul li:nth-child(1) { background-image: url('/Profile Pictures/Profile-pic-1.webp'); }
@@ -210,15 +391,128 @@ body:not(.dark-mode) .bubble {
 .profile-container ul li:nth-child(5) { background-image: url('/Profile Pictures/Profile-pic-5.webp'); }
 .profile-container ul li:nth-child(6) { background-image: url('/Profile Pictures/Profile-pic-6.webp'); }
 
-/* Name caption under the photo. */
+/* Name caption under the photo (below the pager): handwritten calligraphy, set by
+   ScriptName.jsx with every letter in its own element. Two animations run forever, together:
+     - scriptLetterCycle (10s): the letters spring in one after another with a blur-to-sharp pop,
+       stay, then dissolve upward one after another, and start again;
+     - scriptLetterGlow (4.5s): a wave of colour and glow travels through the letters.
+   The delays come from --i, the letter's position. Only opacity, transform, filter and colour change. */
 .profile-image > h1 {
-    margin-top: 40px;
-    font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem);
-    font-weight: 500;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--text-3);
+    position: relative;
+    margin-top: 58px;
+    padding-bottom: 0.15em;
+    font-family: "Great Vibes", "Snell Roundhand", "Brush Script MT", cursive;
+    font-size: clamp(2.3rem, 1.7rem + 2.2vw, 3.5rem);
+    font-weight: 400;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
     text-align: center;
+    white-space: nowrap;
+}
+
+.script-word {
+    display: inline-block;
+}
+
+.script-word + .script-word {
+    margin-left: 0.28em;
+}
+
+.script-letter {
+    display: inline-block;
+    animation: scriptLetterCycle 10s cubic-bezier(0.2, 0.9, 0.25, 1) infinite backwards;
+    animation-delay: calc(var(--i) * 60ms);
+}
+
+/* The colour wave is on an inner element, so it does not fight the pop-in for "transform". */
+.script-letter > span {
+    display: inline-block;
+    color: var(--text-2);
+    animation: scriptLetterGlow 4.5s ease-in-out infinite;
+    animation-delay: calc(var(--i) * 150ms);
+}
+
+@keyframes scriptLetterCycle {
+    0% {
+        opacity: 0;
+        transform: translateY(0.55em) rotate(-9deg) scale(0.6);
+        filter: blur(8px);
+    }
+    9% {
+        opacity: 1;
+        transform: translateY(-0.07em) rotate(2deg) scale(1.05); /* overshoots a little, then settles */
+        filter: blur(0);
+    }
+    12%, 86% {
+        opacity: 1;
+        transform: none;
+        filter: blur(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-0.4em) scale(1.12);
+        filter: blur(10px);
+    }
+}
+
+@keyframes scriptLetterGlow {
+    0%, 100% {
+        color: var(--text-2);
+        text-shadow: 0 0 0 transparent;
+        transform: translateY(0);
+    }
+    35% {
+        color: var(--iri-1);
+    }
+    55% {
+        color: var(--text-1);
+        text-shadow: 0 0 16px color-mix(in srgb, var(--iri-4) 75%, transparent);
+        transform: translateY(-0.05em);
+    }
+    75% {
+        color: var(--iri-4);
+        text-shadow: 0 0 10px color-mix(in srgb, var(--iri-2) 50%, transparent);
+    }
+}
+
+/* A thin line under the name that grows from the middle once the letters are in,
+   and shrinks away as they dissolve. */
+.profile-image > h1::after {
+    content: "";
+    position: absolute;
+    left: 16%;
+    right: 16%;
+    bottom: 0.02em;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, var(--iri-1), var(--iri-4), var(--iri-2), transparent);
+    transform: scaleX(0);
+    animation: scriptUnderline 10s cubic-bezier(0.2, 0.9, 0.25, 1) 1.2s infinite backwards;
+}
+
+@keyframes scriptUnderline {
+    0% { transform: scaleX(0); opacity: 0; }
+    12% { transform: scaleX(1); opacity: 0.9; }
+    80% { transform: scaleX(1); opacity: 0.9; }
+    92%, 100% { transform: scaleX(0); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    /* Just the name, still: no pop-in, no wave. */
+    .script-letter,
+    .script-letter > span,
+    .profile-image > h1::after {
+        animation: none;
+    }
+
+    .script-letter > span {
+        color: var(--text-1);
+    }
+
+    .profile-image > h1::after {
+        transform: none;
+        opacity: 0.7;
+    }
 }
 
 /* ---------- Responsive -------------------------------------------------- */
@@ -253,8 +547,7 @@ body:not(.dark-mode) .bubble {
 
 @media (max-width: 480px) {
     .profile-image > h1 {
-        margin-top: 30px;
-        letter-spacing: 0.14em;
+        margin-top: 52px;
     }
 }
 
@@ -339,14 +632,6 @@ body:not(.dark-mode) .bubble {
 
 @keyframes orbitSpin {
     to { transform: rotate(360deg); }
-}
-
-/* Name caption under the photo: gradient text. */
-.profile-image > h1 {
-    background: linear-gradient(90deg, var(--text-3), var(--iri-1), var(--text-3));
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
 }
 
 @media (max-width: 900px) {
