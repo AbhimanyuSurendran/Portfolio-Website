@@ -162,150 +162,18 @@ header.is-scrolled::before {
         opacity var(--dur-fast) ease;
 }
 
-/* ---------- Mobile navigation ----------------------------------------- */
-
-.nav-mobile {
-    display: none;
-}
-
-.nav-mobile .menu-btn,
-.nav-mobile .close-btn {
-    display: grid;
-    place-items: center;
-    width: 46px;
-    height: 46px;
-    padding: 0;
-    border-radius: 50%;
-    border: 1px solid var(--glass-stroke);
-    background: var(--glass-card-bg);
-    color: var(--text-1);
-    font-size: 1.35rem;
-    /* line-height = inner height keeps the icon centred even when the
-       existing menu JS switches the button to display:block. */
-    line-height: 44px;
-    text-align: center;
-    cursor: pointer;
-    box-shadow: inset 0 1px 0 var(--glass-highlight);
-    transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) ease;
-}
-
-.nav-mobile .menu-btn:active,
-.nav-mobile .close-btn:active {
-    transform: scale(0.92);
-}
-
-/* Existing JS toggles the close button with inline display styles. */
-.nav-mobile .close-btn {
-    display: none;
-    position: absolute;
-    top: 20px;
-    right: var(--page-gutter);
-    font-size: 1.8rem;
-}
-
-.nav-mobile .nav-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: color-mix(in srgb, var(--bg-base) 84%, transparent);
-    -webkit-backdrop-filter: blur(30px) saturate(160%);
-    backdrop-filter: blur(30px) saturate(160%);
-    opacity: 0;
-    visibility: hidden;
-    transform: scale(1.04);
-    transition:
-        opacity var(--dur) var(--ease-out),
-        transform var(--dur) var(--ease-out),
-        visibility 0s linear var(--dur);
-}
-
-.nav-mobile .nav-overlay.visible {
-    opacity: 1;
-    visibility: visible;
-    transform: scale(1);
-    transition:
-        opacity var(--dur) var(--ease-out),
-        transform var(--dur) var(--ease-out),
-        visibility 0s;
-}
-
-/* Lock page scroll while the menu is open. */
-body:has(.nav-overlay.visible) {
-    overflow: hidden;
-}
-
-.nav-mobile .nav-links {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    text-align: center;
-}
-
-.nav-mobile .nav-links li {
-    margin: 6px 0;
-    opacity: 0;
-    transform: translateY(14px);
-    transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
-}
-
-.nav-mobile .nav-overlay.visible .nav-links li {
-    opacity: 1;
-    transform: translateY(0);
-}
-
-/* Staggered entrance for each menu item. */
-.nav-mobile .nav-overlay.visible .nav-links li:nth-child(1) { transition-delay: 0.05s; }
-.nav-mobile .nav-overlay.visible .nav-links li:nth-child(2) { transition-delay: 0.09s; }
-.nav-mobile .nav-overlay.visible .nav-links li:nth-child(3) { transition-delay: 0.13s; }
-.nav-mobile .nav-overlay.visible .nav-links li:nth-child(4) { transition-delay: 0.17s; }
-.nav-mobile .nav-overlay.visible .nav-links li:nth-child(5) { transition-delay: 0.21s; }
-.nav-mobile .nav-overlay.visible .nav-links li:nth-child(6) { transition-delay: 0.25s; }
-
-.nav-mobile .nav-links a {
-    display: inline-block;
-    padding: 8px 22px;
-    border-radius: var(--radius-pill);
-    color: var(--text-1);
-    font-size: clamp(1.8rem, 7vw, 2.4rem);
-    font-weight: 600;
-    letter-spacing: -0.03em;
-    transition: background-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out);
-}
-
-.nav-mobile .nav-links a:hover,
-.nav-mobile .nav-links a.is-active {
-    background: var(--glass-card-hover);
-}
-
-.nav-mobile .nav-links a:active {
-    transform: scale(0.96);
-}
-
 /* ---------- Breakpoints ------------------------------------------------ */
 
-/* Six links + logo badge + switch need ~860px; below that use the menu. */
+/* Six links + logo badge + switch need ~860px; below that the bottom bar (bottom-nav.css) is the menu. */
 @media (max-width: 1024px) {
     .nav-desktop {
         display: none;
-    }
-
-    .nav-mobile {
-        display: block;
-        order: 3;
     }
 
     header {
         height: 72px;
         top: 10px;
         margin-top: 10px;
-    }
-
-    .nav-mobile .menu-btn {
-        width: 42px;
-        height: 42px;
     }
 
     /* Smaller badge: same crop, scaled down. */
@@ -320,10 +188,6 @@ body:has(.nav-overlay.visible) {
         left: -2px;
         width: 150px;
         height: 150px;
-    }
-
-    .nav-mobile .menu-btn {
-        line-height: 40px;
     }
 }
 
@@ -347,11 +211,5 @@ body:has(.nav-overlay.visible) {
         left: -2px;
         width: 118px;
         height: 118px;
-    }
-
-    .nav-mobile .menu-btn {
-        width: 38px;
-        height: 38px;
-        line-height: 36px;
     }
 }

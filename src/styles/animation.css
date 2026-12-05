@@ -7,9 +7,9 @@
 
 /* ---------- Page enter / leave ---------------------------------------- */
 
-/* Moving between pages only changes the page CONTENT. The header and the
-   decorative layers (SiteLayout.jsx) stay mounted and are never faded, so
-   the navbar does not flicker. "Content" = every direct child of #root
+/* Moving between pages only changes the page CONTENT. The header, the bottom
+   bar and the decorative layers (SiteLayout.jsx) stay mounted and are never
+   faded, so the navbar does not flicker. "Content" = every direct child of #root
    except those permanent parts.
 
    Only opacity is animated here: a transform would break position:fixed
@@ -17,14 +17,14 @@
    scroll-reveal below, which floats each section into place. */
 
 /* SiteLink adds .is-leaving just before navigating to another page. */
-body.is-leaving #root > :where(:not(header, style, .glass-decor, .cursor-light, .page-progress)) {
+body.is-leaving #root > :where(:not(header, style, .bottom-nav, .glass-decor, .cursor-light, .page-progress)) {
     opacity: 0 !important;
     transition: opacity 0.2s ease !important;
 }
 
 /* PageLayout adds .is-entering for the first moments of a new page.
    .reveal elements are skipped: they have their own entrance (below). */
-body.is-entering #root > :where(:not(header, style, .glass-decor, .cursor-light, .page-progress, .reveal)) {
+body.is-entering #root > :where(:not(header, style, .bottom-nav, .glass-decor, .cursor-light, .page-progress, .reveal)) {
     animation: pageContentIn 0.5s ease-out backwards;
 }
 

@@ -1,0 +1,276 @@
+/* =====================================================================
+   BOTTOM NAV (components/BottomNav.jsx) — phones and tablets
+   Shown at the same width where the desktop menu in the header is hidden.
+   A translucent glass bar with one glass "lens" that glides to the current
+   page on a spring. The current page's slot is wider and shows its name;
+   the others are icon-only. Only transform and opacity animate (plus the
+   slot widths, which change for six small items only).
+   ===================================================================== */
+
+.bottom-nav {
+    display: none;
+}
+
+@media (max-width: 1024px) {
+    :root {
+        --bottom-nav-height: 64px;
+        --bottom-nav-offset: 12px;
+        /* Space the page leaves free under its content so the bar never covers it. */
+        --bottom-nav-space: calc(var(--bottom-nav-height) + var(--bottom-nav-offset) + env(safe-area-inset-bottom, 0px) + 16px);
+        /* Soft deceleration like iOS: quick start, long gentle landing. */
+        --nav-ease: cubic-bezier(0.32, 0.72, 0, 1);
+        /* The lens overshoots a touch and settles, like a spring. */
+        --nav-spring: cubic-bezier(0.34, 1.32, 0.5, 1);
+    }
+
+    body:has(.bottom-nav) {
+        padding-bottom: var(--bottom-nav-space);
+    }
+
+    /* The chat button (Botpress, loaded on the Home page) is fixed 24px from the
+       bottom-right corner, right on top of the last icon of the bar. Lift it so it
+       sits just above the bar. !important is needed to beat the inline style the
+       widget sets on its own element. */
+    .bpFab {
+        bottom: calc(var(--bottom-nav-space) - 4px) !important;
+        right: 16px !important;
+    }
+
+    .bottom-nav {
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: calc(var(--bottom-nav-offset) + env(safe-area-inset-bottom, 0px));
+        z-index: 60;
+        display: block;
+        max-width: 560px;
+        height: var(--bottom-nav-height);
+        margin-inline: auto;
+        padding: 6px;
+        border-radius: var(--radius-pill);
+        /* Translucent glass: the page shows through, softly blurred. The bar is
+           small, so the live blur stays cheap. */
+        background-color: color-mix(in srgb, var(--glass-bg-strong) 62%, transparent);
+        background-image: var(--glass-sheen);
+        -webkit-backdrop-filter: blur(18px) saturate(180%);
+        backdrop-filter: blur(18px) saturate(180%);
+        border: 1px solid var(--glass-stroke);
+        box-shadow: var(--shadow-panel), inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 rgba(0, 0, 0, 0.1), 0 0 0 1px var(--glass-stroke-outer);
+        animation: bottomNavIn 0.9s var(--nav-spring) both;
+        /* Dragging a finger along the bar moves the spotlight instead of scrolling the page. */
+        touch-action: none;
+    }
+
+    /* Rises into place once, when the site opens. */
+    @keyframes bottomNavIn {
+        from { opacity: 0; transform: translateY(36px) scale(0.94); }
+    }
+
+    /* ---- Spotlight that follows the finger / cursor ---- */
+    .bottom-nav-glow {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        border-radius: inherit;
+        pointer-events: none;
+    }
+
+    .bottom-nav-spot {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        /* A bright core and a wider glow in the theme's colour. */
+        background: radial-gradient(circle closest-side, rgba(255, 255, 255, 0.36), color-mix(in srgb, var(--c-a) 34%, transparent) 48%, transparent 100%);
+        opacity: 0;
+        transform: translate3d(-200px, 0, 0);
+        transition: opacity 0.4s ease;
+        will-change: transform, opacity;
+    }
+
+    /* Only while lit does the glow trail slightly behind the finger; the delay
+       makes the movement feel like liquid instead of a stuck-on dot. */
+    .bottom-nav-spot.is-lit {
+        opacity: 1;
+        transition: opacity 0.25s ease, transform 0.18s ease-out;
+    }
+
+    .bottom-nav ul {
+        position: relative;
+        display: flex;
+        gap: 2px;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        /* Lets the lens use cqw (the row's width) to know where each slot is. */
+        container-type: inline-size;
+    }
+
+    .bottom-nav li {
+        position: relative;
+        z-index: 1; /* above the lens */
+        flex: 1 1 0;
+        min-width: 0;
+        transition: flex-grow 0.6s var(--nav-ease);
+    }
+
+    .bottom-nav li.is-active {
+        flex-grow: 3;
+    }
+
+    /* ---- The glass lens ---------------------------------------------------
+       Slots: five of weight 1 and the current one of weight 3, with 2px gaps, so
+       one weight = (row width - 10px) / 8 and slot number i starts at i * (weight + 2px). */
+    .bottom-nav-lens {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: calc(3 * (100cqw - 10px) / 8);
+        border-radius: var(--radius-pill);
+        background-color: var(--glass-card-hover);
+        background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04) 60%);
+        border: 1px solid var(--glass-stroke);
+        box-shadow: inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 rgba(0, 0, 0, 0.08), 0 8px 18px -10px rgba(0, 0, 0, 0.5);
+        transform: translateX(calc(var(--active-index) * ((100cqw - 10px) / 8 + 2px)));
+        transition: transform 0.65s var(--nav-spring), opacity 0.3s ease;
+        pointer-events: none;
+    }
+
+    /* A soft highlight that sits on the top edge, like light on glass. */
+    .bottom-nav-lens::after {
+        content: "";
+        position: absolute;
+        top: 1px;
+        left: 14%;
+        right: 14%;
+        height: 38%;
+        border-radius: var(--radius-pill);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent);
+        opacity: 0.7;
+    }
+
+    /* No current page in the list (-1): nothing to highlight. */
+    .bottom-nav[style*="--active-index: -1"] .bottom-nav-lens {
+        opacity: 0;
+    }
+
+    .bottom-nav a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 100%;
+        overflow: hidden;
+        border-radius: var(--radius-pill);
+        color: var(--text-2);
+        -webkit-tap-highlight-color: transparent;
+        transition: color var(--dur) ease, transform 0.4s var(--nav-spring);
+    }
+
+    /* Pressing squeezes the item; letting go springs it back. */
+    .bottom-nav a:active {
+        transform: scale(0.88);
+        transition-duration: var(--dur), 0.12s;
+    }
+
+    .bottom-nav li.is-active a {
+        color: var(--text-1);
+    }
+
+    .bottom-nav a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+    }
+
+    .bottom-nav-icon {
+        flex: 0 0 auto;
+        width: 22px;
+        height: 22px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        transition: transform 0.5s var(--nav-spring);
+    }
+
+    /* The icon of the page you just opened pops in, tinted with the theme colour. */
+    .bottom-nav li.is-active .bottom-nav-icon {
+        color: var(--accent);
+        animation: bottomNavPop 0.6s var(--nav-spring);
+    }
+
+    @keyframes bottomNavPop {
+        from { transform: scale(0.6) rotate(-12deg); }
+    }
+
+    /* The name is hidden until the item is the current page. */
+    .bottom-nav-label {
+        max-width: 0;
+        overflow: hidden;
+        opacity: 0;
+        transform: translateX(-6px);
+        font-size: 0.8rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+        transition: max-width 0.6s var(--nav-ease), opacity 0.25s ease, transform 0.5s var(--nav-ease);
+    }
+
+    .bottom-nav li.is-active .bottom-nav-label {
+        max-width: 9em;
+        opacity: 1;
+        transform: none;
+        transition-delay: 0s, 0.14s, 0.14s; /* the name fades in as the lens arrives */
+    }
+}
+
+@media (max-width: 340px) {
+    .bottom-nav {
+        left: 8px;
+        right: 8px;
+    }
+
+    .bottom-nav-icon {
+        width: 20px;
+        height: 20px;
+    }
+
+    .bottom-nav-label {
+        font-size: 0.74rem;
+    }
+}
+
+/* Without backdrop-filter support the bar gets a denser tint so icons stay readable. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .bottom-nav {
+        background-color: var(--glass-bg-strong);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bottom-nav {
+        animation: none;
+    }
+
+    .bottom-nav li,
+    .bottom-nav a,
+    .bottom-nav-lens,
+    .bottom-nav-icon,
+    .bottom-nav-label {
+        transition-duration: 0.01ms;
+        transition-delay: 0s;
+    }
+
+    .bottom-nav li.is-active .bottom-nav-icon {
+        animation: none;
+    }
+
+    .bottom-nav-spot {
+        display: none;
+    }
+}

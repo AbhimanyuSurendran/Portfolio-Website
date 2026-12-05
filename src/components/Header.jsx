@@ -5,15 +5,7 @@ import { useTheme } from '../hooks/useTheme'
 import ThemePicker from './ThemePicker'
 import ThemeToggle from './ThemeToggle'
 import { assetUrl } from '../utils/assetUrl'
-
-const NAV_LINKS = [
-  { to: '/home', label: 'Home' },
-  { to: '/projects', label: 'Projects' },
-  { to: '/skills', label: 'Skills' },
-  { to: '/certificates', label: 'Certificates' },
-  { to: '/publications', label: 'Publications' },
-  { to: '/about', label: 'About' },
-]
+import { NAV_LINKS } from '../data/navLinks'
 
 // Props that mark the link of the page you are currently on.
 function activeLinkProps(linkPath, currentPath) {
@@ -110,57 +102,8 @@ function DesktopNav({ currentPath }) {
   )
 }
 
-// Full-screen menu for small screens.
-function MobileNav({ currentPath }) {
-  // null until the visitor first opens the menu. The inline display styles
-  // below are only added after that, so the stylesheet decides the first look.
-  const [isOpen, setIsOpen] = useState(null)
-
-  useEffect(() => {
-    if (!isOpen) return
-    function closeOnEscape(event) {
-      if (event.key === 'Escape') setIsOpen(false)
-    }
-    document.addEventListener('keydown', closeOnEscape)
-    return () => document.removeEventListener('keydown', closeOnEscape)
-  }, [isOpen])
-
-  const menuButtonStyle = isOpen === null ? undefined : { display: isOpen ? 'none' : 'block' }
-  const closeButtonStyle = isOpen === null ? undefined : { display: isOpen ? 'block' : 'none' }
-
-  return (
-    <nav className="nav-mobile">
-      <button id="menu-btn" className="menu-btn" aria-label="Open menu" style={menuButtonStyle} onClick={() => setIsOpen(true)}>
-        ☰
-      </button>
-
-      {/* Clicking the dark area around the links also closes the menu. */}
-      <div
-        id="nav-overlay"
-        className={isOpen ? 'nav-overlay visible' : 'nav-overlay'}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) setIsOpen(false)
-        }}
-      >
-        <button id="close-btn" className="close-btn" aria-label="Close menu" style={closeButtonStyle} onClick={() => setIsOpen(false)}>
-          &times;
-        </button>
-        <ul className="nav-links">
-          {NAV_LINKS.map((link) => (
-            <li key={link.to}>
-              {/* The header stays mounted between pages, so close the menu on tap. */}
-              <SiteLink to={link.to} onClick={() => setIsOpen(false)} {...activeLinkProps(link.to, currentPath)}>
-                {link.label}
-              </SiteLink>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </nav>
-  )
-}
-
-// Site header: logo, navigation (desktop + mobile) and the dark/light switch.
+// Site header: logo, desktop navigation and the theme controls. On small screens the
+// navigation is the bottom bar (BottomNav.jsx).
 export default function Header() {
   const { pathname } = useLocation()
   const { isDarkMode, themes, themeId, changeAppearance } = useTheme()
@@ -186,7 +129,6 @@ export default function Header() {
       </div>
 
       <DesktopNav currentPath={pathname} />
-      <MobileNav currentPath={pathname} />
 
       <ThemePicker
         themes={themes}

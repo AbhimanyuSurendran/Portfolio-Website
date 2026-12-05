@@ -1,10 +1,11 @@
 import { Suspense } from 'react'
 import { Outlet } from 'react-router-dom'
 import Header from './Header'
+import BottomNav from './BottomNav'
 import CreativeLayer from './CreativeLayer'
 
 // The parts of the site that stay on screen while moving between pages:
-// the header (navbar) and the decorative background layers.
+// the header, the bottom navigation bar (phones) and the decorative background layers.
 // Only the page inside <Outlet /> is swapped, so the navbar never
 // disappears or flickers during navigation.
 export default function SiteLayout() {
@@ -15,6 +16,7 @@ export default function SiteLayout() {
       <Suspense fallback={null}>
         <Outlet />
       </Suspense>
+      <BottomNav />
       <CreativeLayer />
     </>
   )

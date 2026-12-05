@@ -5,6 +5,7 @@ import { HashRouter } from 'react-router-dom'
 // (Each page's own stylesheet is added by PageLayout while that page is open.)
 import './styles/glass.css'
 import './styles/header.css'
+import './styles/bottom-nav.css'
 import './styles/creative.css'
 import './styles/liquid.css'
 import './styles/animation.css'
