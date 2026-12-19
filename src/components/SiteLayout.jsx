@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom'
 import Header from './Header'
 import BottomNav from './BottomNav'
 import CreativeLayer from './CreativeLayer'
+import PageTransition from './PageTransition'
 
 // The parts of the site that stay on screen while moving between pages:
 // the header, the bottom navigation bar (phones) and the decorative background layers.
@@ -18,6 +19,8 @@ export default function SiteLayout() {
       </Suspense>
       <BottomNav />
       <CreativeLayer />
+      {/* The glitch transition that plays when moving between pages. */}
+      <PageTransition />
     </>
   )
 }

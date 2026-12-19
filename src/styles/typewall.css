@@ -1,0 +1,84 @@
+/* =====================================================================
+   TYPE WALL (TypeWall.jsx)
+   A tilted wall of huge outlined words in rows that slide in opposite
+   directions. Used behind the loading screen.
+   Colours come from the active theme.
+   ===================================================================== */
+/* Clips the wall to its parent (the loader panel), so no
+   row hangs below it while that panel moves. The parent must be positioned. */
+.typewall {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    /* Fade the rows out toward the bottom edge. Without it, while a panel lifts
+       away, the rows stop in a hard line above the panel's plain curved edge. */
+    -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent);
+    mask-image: linear-gradient(to bottom, #000 75%, transparent);
+}
+
+/* Bigger than the screen and tilted, so the rows run off every edge.
+   Rows are spread evenly over the height. */
+.typewall-tilt {
+    position: absolute;
+    inset: -25% -30%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    transform: rotate(-8deg);
+    font-family: var(--font-display);
+    font-size: clamp(3.6rem, 2rem + 8vw, 10rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+}
+
+/* One row of words. TypeWall.jsx slides it sideways every frame.
+   Rows fade in one after another. */
+.typewall-row {
+    display: flex;
+    width: max-content;
+    white-space: nowrap;
+    will-change: transform;
+    animation: typewallFadeIn 0.9s ease both;
+    animation-delay: calc(var(--row) * 0.08s);
+}
+
+/* Outlined (hollow) letters, faint, so the name and posters stay in front.
+   The display font builds letters from overlapping shapes, and a plain outline
+   would trace those overlaps inside each letter too. So the letters are filled
+   with the background colour, painted over the stroke (paint-order): the fill
+   hides the inner lines and the inner half of the stroke, leaving a clean
+   outer edge (half of the 3px stroke shows). */
+.typewall-word {
+    display: inline-flex;
+    align-items: center;
+    color: var(--bg-base);
+    -webkit-text-stroke: 3px color-mix(in srgb, var(--text-1) 14%, transparent);
+    paint-order: stroke fill;
+}
+
+/* The main stack is outlined in the accent colour. */
+.typewall-word.is-featured {
+    -webkit-text-stroke-color: color-mix(in srgb, var(--c-a) 55%, transparent);
+}
+
+/* A small star between words. */
+.typewall-word::after {
+    content: '✦';
+    margin: 0 0.35em;
+    font-size: 0.3em;
+    color: color-mix(in srgb, var(--c-b) 45%, transparent);
+    -webkit-text-stroke: 0;
+}
+
+@keyframes typewallFadeIn {
+    from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .typewall-row {
+        animation: none;
+    }
+}

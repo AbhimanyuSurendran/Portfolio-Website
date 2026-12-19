@@ -67,72 +67,6 @@
     pointer-events: none;
 }
 
-/* ---------- Background: wall of sliding words (TypeWall.jsx) ------------------- */
-
-/* Clips the wall to the panel, so no row hangs below it while the panel lifts. */
-.loader-typewall {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-}
-
-/* Bigger than the screen and tilted, so the rows run off every edge.
-   Rows are spread evenly over the height. */
-.typewall-tilt {
-    position: absolute;
-    inset: -25% -30%;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-evenly;
-    transform: rotate(-8deg);
-    font-family: var(--font-display);
-    font-size: clamp(3.6rem, 2rem + 8vw, 10rem);
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: -0.03em;
-    text-transform: uppercase;
-}
-
-/* One row of words. TypeWall.jsx slides it sideways every frame.
-   Rows fade in one after another. */
-.typewall-row {
-    display: flex;
-    width: max-content;
-    white-space: nowrap;
-    will-change: transform;
-    animation: loaderFadeIn 0.9s ease both;
-    animation-delay: calc(var(--row) * 0.08s);
-}
-
-/* Outlined (hollow) letters, faint, so the name and posters stay in front.
-   The display font builds letters from overlapping shapes, and a plain outline
-   would trace those overlaps inside each letter too. So the letters are filled
-   with the background colour, painted over the stroke (paint-order): the fill
-   hides the inner lines and the inner half of the stroke, leaving a clean
-   outer edge (half of the 3px stroke shows). */
-.typewall-word {
-    display: inline-flex;
-    align-items: center;
-    color: var(--bg-base);
-    -webkit-text-stroke: 3px color-mix(in srgb, var(--text-1) 14%, transparent);
-    paint-order: stroke fill;
-}
-
-/* The main stack is outlined in the accent colour. */
-.typewall-word.is-featured {
-    -webkit-text-stroke-color: color-mix(in srgb, var(--c-a) 55%, transparent);
-}
-
-/* A small star between words. */
-.typewall-word::after {
-    content: '✦';
-    margin: 0 0.35em;
-    font-size: 0.3em;
-    color: color-mix(in srgb, var(--c-b) 45%, transparent);
-    -webkit-text-stroke: 0;
-}
-
 /* One soft glow in the theme colours, drifting slowly behind the name. */
 .loader-glow {
     position: absolute;
@@ -178,6 +112,17 @@
 
 body.dark-mode .loader-vignette {
     background: radial-gradient(ellipse at center, transparent 35%, rgba(0, 0, 0, 0.7) 100%);
+}
+
+/* The panel's curved bottom edge sits outside the vignette, so it is tinted to
+   the vignette's darkness at the middle of the panel's bottom edge (about 7%
+   black on light themes, 38% on dark ones). Otherwise a faint step shows as the panel lifts. */
+.loader-panel::after {
+    background: color-mix(in srgb, var(--bg-base), #000 7%);
+}
+
+body.dark-mode .loader-panel::after {
+    background: color-mix(in srgb, var(--bg-base), #000 38%);
 }
 
 /* Film grain: a small noise tile (SVG turbulence) on an oversized layer that
@@ -564,7 +509,6 @@ body.loader-revealing .hero {
     }
 
     .loader-glow::before,
-    .typewall-row,
     .loader-grain::before,
     .loader-top,
     .loader-bottom,

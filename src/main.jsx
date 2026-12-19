@@ -21,6 +21,8 @@ import './styles/contact-button.css'
 import './styles/social-dock.css'
 // Tech Stack Builder game (Skills page).
 import './styles/stack-builder.css'
+// Glitch transition between pages (PageTransition.jsx). After animation.css, which it overrides.
+import './styles/page-transition.css'
 import App from './App'
 
 // HashRouter keeps the route after the "#" (e.g. /#/projects), so refreshing

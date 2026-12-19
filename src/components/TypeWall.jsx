@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { prefersReducedMotion } from '../utils/mediaQueries'
+import '../styles/typewall.css'
 
 // Background of the loading screen: a tilted wall of huge outlined words
 // (my tech stack) in rows that slide in opposite directions.
@@ -84,7 +85,7 @@ export default function TypeWall({ speedRef }) {
   }, [speedRef])
 
   return (
-    <div className="loader-typewall" aria-hidden="true">
+    <div className="typewall" aria-hidden="true">
       <div className="typewall-tilt">
         {ROWS.map((row, index) => (
           <div

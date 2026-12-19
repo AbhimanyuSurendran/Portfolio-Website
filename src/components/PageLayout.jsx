@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect } from 'react'
 import { useScrollReveal } from '../hooks/useScrollReveal'
+import { notifyPageShown } from '../utils/pageTransition'
 
 const SITE_NAME = 'Abhimanyu Surendran'
 
@@ -25,6 +26,8 @@ export default function PageLayout({ title, description, pageCss, children }) {
     // animation.css fades the page content in while this class is on.
     document.body.classList.add('is-entering')
     const timerId = setTimeout(() => document.body.classList.remove('is-entering'), ENTER_ANIMATION_MS)
+    // Tells the page transition (if one is running) that this page is ready to be shown.
+    notifyPageShown()
     return () => {
       clearTimeout(timerId)
       document.body.classList.remove('is-entering')
