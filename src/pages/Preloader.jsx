@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { hasFinePointer, prefersReducedMotion } from '../utils/mediaQueries'
 import { assetUrl } from '../utils/assetUrl'
 import TypeWall from '../components/TypeWall'
+import { haptic } from '../utils/haptics'
 import preloaderCss from '../styles/preloader.css?inline'
 
 const MIN_SHOW_MS = 1600 // the posters always get to shuffle a few times
@@ -248,6 +249,9 @@ export default function Preloader({ onDone }) {
       photoTimer = setTimeout(
         () => {
           showFrame(PHOTO_INDEX)
+          // Phones feel the photo land (only after a tap on the page, e.g. when
+          // the navbar logo replays the loader; browsers block it before that).
+          haptic('thump')
           photoTimer = setTimeout(() => (isPhotoSettled = true), reduceMotion ? 0 : PHOTO_DROP_MS)
         },
         reduceMotion ? 0 : PHOTO_BEAT_MS,

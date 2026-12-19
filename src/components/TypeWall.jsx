@@ -48,10 +48,15 @@ export default function TypeWall({ speedRef }) {
     // Each row holds its words twice; sliding by one copy's width and jumping
     // back looks like an endless loop. Widths change when the web font loads,
     // so they are measured again whenever a row's size changes.
-    const loopWidths = rows.map((row) => row.scrollWidth / 2)
+    // Rows can be null for a moment while the wall is being removed (React
+    // clears the refs just before this effect's cleanup stops the loop), so
+    // every use below skips missing rows.
+    const loopWidths = rows.map((row) => (row ? row.scrollWidth / 2 : 0))
     const offsets = rows.map(() => 0)
     const resizeObserver = new ResizeObserver(() => {
-      rows.forEach((row, index) => (loopWidths[index] = row.scrollWidth / 2))
+      rows.forEach((row, index) => {
+        if (row) loopWidths[index] = row.scrollWidth / 2
+      })
     })
     rows.forEach((row) => resizeObserver.observe(row))
 
@@ -67,7 +72,7 @@ export default function TypeWall({ speedRef }) {
 
       rows.forEach((row, index) => {
         const loopWidth = loopWidths[index]
-        if (!loopWidth) return
+        if (!row || !loopWidth) return
         const { direction, speed } = ROWS[index]
         offsets[index] = (offsets[index] + PIXELS_PER_FRAME * shownSpeed * speed * frames) % loopWidth
         // Rows sliding right start one copy to the left, so there is never a gap.

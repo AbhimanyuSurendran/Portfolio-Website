@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { prefersReducedMotion } from '../utils/mediaQueries'
 import { playSparks } from '../utils/sparks'
+import { haptic } from '../utils/haptics'
 
 const FILL_DURATION_MS = 2000 // how long the progress fill takes
 const RESET_AFTER_MS = 3000 // how long "Downloaded" stays before the button resets
@@ -65,6 +66,7 @@ export default function DownloadButton({ loadFile, href, fileName, label = 'Down
     }
     setStatus('done')
     playSparks(buttonRef.current, null)
+    haptic('success')
     saveBlob(blob, fileName)
     resetTimerRef.current = setTimeout(() => setStatus('idle'), RESET_AFTER_MS)
   }

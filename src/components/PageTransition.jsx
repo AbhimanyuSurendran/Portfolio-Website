@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { NAV_LINKS } from '../data/navLinks'
 import { registerPageTransition, waitForPageShown } from '../utils/pageTransition'
+import { haptic } from '../utils/haptics'
 
 const BREAK_MS = 260 // the old page glitches harder and harder
 const HOLD_MS = 200 // the glitched page name stays up this long once the new page is ready
@@ -82,10 +83,12 @@ export default function PageTransition() {
     }
 
     async function runTransition(to) {
+      haptic('glitch') // phones: a stuttering buzz with the bars
       setPhase('breaking')
       await rampGlitch(0.15, 1, BREAK_MS)
 
       setPhase('title')
+      haptic('thump') // the hard cut
       // Start listening before navigating: an already-downloaded page appears immediately.
       const pageShown = waitForPageShown(MAX_PAGE_WAIT_MS)
       navigateRef.current(to)

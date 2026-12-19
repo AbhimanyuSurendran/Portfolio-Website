@@ -6,6 +6,7 @@ import ThemePicker from './ThemePicker'
 import ThemeToggle from './ThemeToggle'
 import { assetUrl } from '../utils/assetUrl'
 import { NAV_LINKS } from '../data/navLinks'
+import { haptic } from '../utils/haptics'
 
 // Props that mark the link of the page you are currently on.
 function activeLinkProps(linkPath, currentPath) {
@@ -134,11 +135,20 @@ export default function Header() {
         themes={themes}
         themeId={themeId}
         modeLabel={isDarkMode ? 'Dark' : 'Light'}
-        onChange={(nextThemeId) => changeAppearance({ themeId: nextThemeId })}
+        onChange={(nextThemeId) => {
+          haptic('tap')
+          changeAppearance({ themeId: nextThemeId })
+        }}
       />
 
       {/* Light / dark switch. The 6 palettes of the chosen mode are in the picker above. */}
-      <ThemeToggle isDarkMode={isDarkMode} onChange={(nextIsDarkMode) => changeAppearance({ isDarkMode: nextIsDarkMode })} />
+      <ThemeToggle
+        isDarkMode={isDarkMode}
+        onChange={(nextIsDarkMode) => {
+          haptic('tap')
+          changeAppearance({ isDarkMode: nextIsDarkMode })
+        }}
+      />
     </header>
   )
 }
