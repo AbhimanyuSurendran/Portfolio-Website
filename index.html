@@ -34,7 +34,13 @@
     <meta name="twitter:image" content="https://ascreations-portfolio.in/title_logo.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&family=Instrument+Sans:wght@400..700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Great+Vibes&display=swap" />
+    <!-- Web fonts, loaded WITHOUT blocking the page: a plain stylesheet link here
+         would keep the whole page (and the loading screen) blank until Google's
+         server answers, which takes seconds on a slow connection. The page draws
+         at once with a fallback font and switches when the fonts arrive
+         (display=swap). The <noscript> copy covers visitors without JavaScript. -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&family=Instrument+Sans:wght@400..700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Great+Vibes&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&family=Instrument+Sans:wght@400..700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Great+Vibes&display=swap" /></noscript>
   </head>
   <body>
     <!-- Apply the saved theme before React starts, so a visitor who chose dark

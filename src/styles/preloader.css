@@ -41,7 +41,7 @@
     /* Starts lifting almost at once, carrying the name with it, so the exit
        never shows an empty screen. Softer ease than --loader-ease so the lift
        does not hang at the start and then rush. */
-    transition: transform 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.1s;
+    transition: transform 0.65s cubic-bezier(0.65, 0, 0.35, 1) 0.1s;
 }
 
 /* Curved bottom edge below the panel. It is off screen while loading and
@@ -172,7 +172,7 @@ body.dark-mode .loader-panel::after {
     letter-spacing: 0.18em;
     text-transform: uppercase;
     color: var(--text-3);
-    animation: loaderFadeIn 0.8s ease 0.5s both;
+    animation: loaderFadeIn 0.6s ease 0.2s both;
 }
 
 .loader-top {
@@ -356,9 +356,9 @@ body.dark-mode .loader-panel::after {
 
 /* The photo does not wipe in like the posters: it drops onto the stack from
    above the screen, big and turned, and settles with a small bounce (the
-   ease overshoots). Duration = PHOTO_DROP_MS in Preloader.jsx. */
+   ease overshoots). Duration = PHOTO_DROP_MS in Preloader.jsx (0.5s). */
 .loader-card.is-photo.is-current {
-    animation: photoDrop 0.8s cubic-bezier(0.34, 1.45, 0.64, 1) both;
+    animation: photoDrop 0.5s cubic-bezier(0.34, 1.45, 0.64, 1) both;
 }
 
 @keyframes photoDrop {
@@ -374,7 +374,7 @@ body.dark-mode .loader-panel::after {
 
 /* ...and knocks the poster under it aside, which slides off and fades. */
 .loader-stack.has-photo .loader-card.is-previous {
-    animation: knockAside 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.12s forwards;
+    animation: knockAside 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) 0.06s forwards;
 }
 
 @keyframes knockAside {
@@ -444,7 +444,7 @@ body.dark-mode .loader-panel::after {
 .loader-letter {
     display: inline-block;
     transform: translateY(110%);
-    animation: letterUp 0.9s var(--loader-ease) calc(0.15s + var(--i) * 0.035s) forwards;
+    animation: letterUp 0.7s var(--loader-ease) calc(0.05s + var(--i) * 0.02s) forwards;
 }
 
 @keyframes letterUp {
@@ -454,7 +454,7 @@ body.dark-mode .loader-panel::after {
 /* On exit the letters slip up out of their slots a little faster than the
    panel lifts, which gives the exit a sense of depth. */
 .preloader.is-leaving .loader-letter {
-    animation: letterOut 0.6s cubic-bezier(0.55, 0, 0.45, 1) calc(var(--i) * 0.01s) forwards;
+    animation: letterOut 0.45s cubic-bezier(0.55, 0, 0.45, 1) calc(var(--i) * 0.008s) forwards;
 }
 
 @keyframes letterOut {
@@ -489,9 +489,9 @@ body.loader-covering #root > :not(.preloader) {
 
 /* The loader only ever reveals the Home page (App.jsx sends "/" to /home), so
    while the panel lifts, the Home hero rises gently into place behind it.
-   Timed to end with the panel: 0.1s delay + 0.9s = EXIT_MS in Preloader.jsx. */
+   Timed to end with the panel: 0.1s delay + 0.65s = EXIT_MS in Preloader.jsx. */
 body.loader-revealing .hero {
-    animation: loaderRevealRise 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.1s both;
+    animation: loaderRevealRise 0.65s cubic-bezier(0.65, 0, 0.35, 1) 0.1s both;
 }
 
 @keyframes loaderRevealRise {

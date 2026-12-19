@@ -2,24 +2,26 @@ import { useEffect, useRef, useState } from 'react'
 import { hasFinePointer, prefersReducedMotion } from '../utils/mediaQueries'
 import { assetUrl } from '../utils/assetUrl'
 import TypeWall from '../components/TypeWall'
-import { haptic } from '../utils/haptics'
+import { haptic, startRumble } from '../utils/haptics'
 import preloaderCss from '../styles/preloader.css?inline'
 
-const MIN_SHOW_MS = 1600 // the posters always get to shuffle a few times
+const MIN_SHOW_MS = 900 // the posters always get to shuffle a few times
+const COUNTER_CATCH_UP = 0.12 // share of the gap to its target the counter closes every 1/60 s
+const MAX_FONT_WAIT_MS = 1200 // a slow font server must not hold the loader up (the page swaps fonts in later)
 const WAITING_PERCENT = 88 // the counter stops here until everything is really ready
-const EXIT_MS = 1000 // must cover the panel lift in preloader.css (0.1s delay + 0.9s)
+const EXIT_MS = 750 // must cover the panel lift in preloader.css (0.1s delay + 0.65s)
 const LOGO_URL = assetUrl('title_logo.png')
 
 // The posters are "dealt" faster and faster: the first stays FIRST_FRAME_MS,
 // each next one a little shorter (x FRAME_SPEED_UP), never below FASTEST_FRAME_MS.
-const FIRST_FRAME_MS = 320
+const FIRST_FRAME_MS = 200
 const FRAME_SPEED_UP = 0.85
-const FASTEST_FRAME_MS = 110
+const FASTEST_FRAME_MS = 90
 // When loading is done: a short pause, then the photo drops onto the stack.
-const PHOTO_BEAT_MS = 200
-const PHOTO_DROP_MS = 800 // must match photoDrop in preloader.css
+const PHOTO_BEAT_MS = 80
+const PHOTO_DROP_MS = 500 // must match photoDrop in preloader.css
 // The photo's flight into the Home page's photo frame during the exit.
-const FLIGHT_MS = 900
+const FLIGHT_MS = 650 // same length as the panel lift
 const FLIGHT_EASE = 'cubic-bezier(0.65, 0, 0.35, 1)' // same ease as the panel lift
 // Home's photo frame, and how round its corners are (border-radius: 30% in home.css).
 const HOME_PHOTO_SELECTOR = '.profile-container ul'
@@ -213,6 +215,11 @@ export default function Preloader({ onDone }) {
     window.scrollTo(0, 0)
 
     const reduceMotion = prefersReducedMotion()
+    // Phones rumble the whole time the loader is up, building with the counter.
+    // (Browsers only allow it after a tap: on a first visit it starts when the
+    // visitor touches the screen; when the navbar logo replays the loader, at once.)
+    let rumbleStrength = 0
+    const stopRumble = startRumble(() => rumbleStrength)
     const stopFollowingPointer = !reduceMotion && hasFinePointer() ? followPointer(preloaderRef.current) : null
     let isReady = false
     let isPhotoSettled = false
@@ -238,7 +245,7 @@ export default function Preloader({ onDone }) {
 
     Promise.all([
       wait(reduceMotion ? 0 : MIN_SHOW_MS),
-      document.fonts?.ready,
+      Promise.race([document.fonts?.ready, wait(MAX_FONT_WAIT_MS)]),
       import('./Home'), // the Home page underneath must be loaded before it is revealed
       loadImage(LOGO_URL),
       ...decodeCards(stackRef.current),
@@ -249,9 +256,6 @@ export default function Preloader({ onDone }) {
       photoTimer = setTimeout(
         () => {
           showFrame(PHOTO_INDEX)
-          // Phones feel the photo land (only after a tap on the page, e.g. when
-          // the navbar logo replays the loader; browsers block it before that).
-          haptic('thump')
           photoTimer = setTimeout(() => (isPhotoSettled = true), reduceMotion ? 0 : PHOTO_DROP_MS)
         },
         reduceMotion ? 0 : PHOTO_BEAT_MS,
@@ -261,6 +265,7 @@ export default function Preloader({ onDone }) {
     function showPercent(value) {
       barRef.current.style.transform = `scaleX(${value / 100})`
       wallSpeedRef.current = WALL_DRIFT + (value / 100) * (WALL_FAST - WALL_DRIFT)
+      rumbleStrength = value / 100
       // Whole digits only, so a strip never stops halfway between two digits.
       const whole = Math.floor(value)
       rollStrip(hundredsRef.current, Math.floor(whole / 100), HUNDREDS_CELLS.length)
@@ -270,6 +275,9 @@ export default function Preloader({ onDone }) {
 
     function startExit() {
       setIsLeaving(true)
+      // The rumble stops and one firm thump sends the screen off.
+      stopRumble()
+      haptic('thump')
       wallSpeedRef.current = WALL_RACE
       // The site underneath is painted again; measure Home's photo frame before
       // its hero starts rising, so the photo flies to where the frame will end up.
@@ -279,12 +287,18 @@ export default function Preloader({ onDone }) {
       exitTimer = setTimeout(onDone, reduceMotion ? 0 : EXIT_MS)
     }
 
-    // Moves the shown number a fraction of the way to its target on every frame:
+    // Moves the shown number part of the way to its target on every frame:
     // fast at first, then slower (like a real download), and it only passes
     // WAITING_PERCENT once everything is ready. The exit waits for the photo too.
-    function tick() {
+    // The step depends on the time since the last frame, not on the frame
+    // count, so a slow device (fewer frames) does not make the counter crawl:
+    // it closes COUNTER_CATCH_UP of the gap every 1/60 s.
+    let lastTime = performance.now()
+    function tick(now = performance.now()) {
+      const sixtiethsElapsed = Math.min((now - lastTime) / (1000 / 60), 10)
+      lastTime = now
       const target = isReady ? 100 : WAITING_PERCENT
-      shownPercent += (target - shownPercent) * 0.05
+      shownPercent += (target - shownPercent) * (1 - Math.pow(1 - COUNTER_CATCH_UP, sixtiethsElapsed))
       showPercent(shownPercent)
 
       if (isReady && shownPercent > 99.6 && isPhotoSettled) {
@@ -297,6 +311,7 @@ export default function Preloader({ onDone }) {
     frameId = requestAnimationFrame(tick)
 
     return () => {
+      stopRumble()
       stopFollowingPointer?.()
       clearTimeout(dealTimer)
       clearTimeout(photoTimer)
