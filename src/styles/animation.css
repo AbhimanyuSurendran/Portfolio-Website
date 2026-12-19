@@ -17,14 +17,15 @@
    scroll-reveal below, which floats each section into place. */
 
 /* SiteLink adds .is-leaving just before navigating to another page. */
-body.is-leaving #root > :where(:not(header, style, .bottom-nav, .glass-decor, .cursor-light, .page-progress)) {
+body.is-leaving #root > :where(:not(header, style, .bottom-nav, .glass-decor, .cursor-light, .page-progress, .preloader)) {
     opacity: 0 !important;
     transition: opacity 0.2s ease !important;
 }
 
 /* PageLayout adds .is-entering for the first moments of a new page.
-   .reveal elements are skipped: they have their own entrance (below). */
-body.is-entering #root > :where(:not(header, style, .bottom-nav, .glass-decor, .cursor-light, .page-progress, .reveal)) {
+   .reveal elements are skipped: they have their own entrance (below).
+   .preloader is skipped: it sits on top of the page (see App.jsx) and must not blink. */
+body.is-entering #root > :where(:not(header, style, .bottom-nav, .glass-decor, .cursor-light, .page-progress, .reveal, .preloader)) {
     animation: pageContentIn 0.5s ease-out backwards;
 }
 

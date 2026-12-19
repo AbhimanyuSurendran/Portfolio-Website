@@ -1,188 +1,597 @@
 /* =====================================================================
-   PRELOADER (route "/", Preloader.jsx)
-   The main logo inside a glowing, turning ring, with soft pulses and a
-   progress bar. Colours come from the active theme (--c-a, --c-b, --bg-base,
-   --text-1), so it matches whichever of the 12 themes is selected.
+   PRELOADER (Preloader.jsx, drawn on top of the site; see App.jsx)
+   Project posters are dealt onto a stack in the centre, faster and faster,
+   the name rises in letter by letter across them (inverting where it
+   overlaps), a rolling odometer counter sits in the bottom-right corner and
+   a thin line along the bottom edge fills up. With a mouse, the stack tilts
+   in 3D toward the pointer. When loading is done a photo drops onto the
+   stack; then the panel lifts away upward (with a curved bottom edge) while
+   the photo flies into its place in the Home page underneath.
 
+   Colours come from the active theme (--c-a, --c-b, --bg-base, --text-1 ...),
+   so it matches whichever of the 12 themes is selected.
    Every rule is scoped under .preloader, because this stylesheet is only
    added to the page while the loader is on screen.
-   Only transform and opacity animate (plus one clip-path when closing).
+   Only transform and opacity animate.
    ===================================================================== */
 
 .preloader {
     position: fixed;
     inset: 0;
     z-index: 9999;
-    display: grid;
-    place-items: center;
-    /* Same two coloured lights as the site background (see refraction.css). */
-    background:
-        radial-gradient(900px 600px at 20% 10%, var(--lamp-a) 0%, transparent 60%),
-        radial-gradient(800px 600px at 90% 90%, var(--lamp-b) 0%, transparent 60%),
-        var(--bg-base);
     color: var(--text-1);
     font-family: var(--font-sans);
-    /* Closes like an iris: the circle shrinks to nothing and shows the page. */
-    clip-path: circle(150% at 50% 50%);
-    transition: clip-path 0.75s cubic-bezier(0.7, 0, 0.3, 1);
-}
-
-.preloader.is-leaving {
-    clip-path: circle(0% at 50% 50%);
+    /* Smooth "ease in-out" used for every move on this screen. */
+    --loader-ease: cubic-bezier(0.76, 0, 0.24, 1);
+    --edge: clamp(20px, 4vw, 44px); /* distance of the corner texts from the screen edge */
 }
 
 .preloader * {
     box-sizing: border-box;
 }
 
-.loader-stage {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 22px;
-    animation: stageIn 0.7s var(--ease-out) both;
-    transition: transform 0.5s ease, opacity 0.4s ease;
-}
+/* ---------- Panel (lifts away on exit) ---------------------------------------- */
 
-.preloader.is-leaving .loader-stage {
-    transform: scale(0.85);
-    opacity: 0;
-}
-
-@keyframes stageIn {
-    from { opacity: 0; transform: translateY(14px) scale(0.96); }
-}
-
-/* ---------- The mark ---------------------------------------------------- */
-
-.loader-mark {
-    position: relative;
+.loader-panel {
+    position: absolute;
+    inset: 0;
     display: grid;
     place-items: center;
-    width: 150px;
-    height: 150px;
+    background: var(--bg-base);
+    /* Starts lifting almost at once, carrying the name with it, so the exit
+       never shows an empty screen. Softer ease than --loader-ease so the lift
+       does not hang at the start and then rush. */
+    transition: transform 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.1s;
 }
 
-/* White disc with the logo (the logo file is a circle on white). */
+/* Curved bottom edge below the panel. It is off screen while loading and
+   trails behind the panel as it lifts, so the exit has a soft curve. */
+.loader-panel::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: -10%;
+    right: -10%;
+    height: 18vh;
+    margin-top: -1px;
+    background: var(--bg-base);
+    border-radius: 0 0 50% 50%;
+}
+
+.preloader.is-leaving .loader-panel {
+    transform: translateY(calc(-100% - 18vh));
+}
+
+/* The Home page is already underneath, so it can be used while the panel lifts. */
+.preloader.is-leaving {
+    pointer-events: none;
+}
+
+/* ---------- Background: wall of sliding words (TypeWall.jsx) ------------------- */
+
+/* Clips the wall to the panel, so no row hangs below it while the panel lifts. */
+.loader-typewall {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* Bigger than the screen and tilted, so the rows run off every edge.
+   Rows are spread evenly over the height. */
+.typewall-tilt {
+    position: absolute;
+    inset: -25% -30%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    transform: rotate(-8deg);
+    font-family: var(--font-display);
+    font-size: clamp(3.6rem, 2rem + 8vw, 10rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+}
+
+/* One row of words. TypeWall.jsx slides it sideways every frame.
+   Rows fade in one after another. */
+.typewall-row {
+    display: flex;
+    width: max-content;
+    white-space: nowrap;
+    will-change: transform;
+    animation: loaderFadeIn 0.9s ease both;
+    animation-delay: calc(var(--row) * 0.08s);
+}
+
+/* Outlined (hollow) letters, faint, so the name and posters stay in front.
+   The display font builds letters from overlapping shapes, and a plain outline
+   would trace those overlaps inside each letter too. So the letters are filled
+   with the background colour, painted over the stroke (paint-order): the fill
+   hides the inner lines and the inner half of the stroke, leaving a clean
+   outer edge (half of the 3px stroke shows). */
+.typewall-word {
+    display: inline-flex;
+    align-items: center;
+    color: var(--bg-base);
+    -webkit-text-stroke: 3px color-mix(in srgb, var(--text-1) 14%, transparent);
+    paint-order: stroke fill;
+}
+
+/* The main stack is outlined in the accent colour. */
+.typewall-word.is-featured {
+    -webkit-text-stroke-color: color-mix(in srgb, var(--c-a) 55%, transparent);
+}
+
+/* A small star between words. */
+.typewall-word::after {
+    content: '✦';
+    margin: 0 0.35em;
+    font-size: 0.3em;
+    color: color-mix(in srgb, var(--c-b) 45%, transparent);
+    -webkit-text-stroke: 0;
+}
+
+/* One soft glow in the theme colours, drifting slowly behind the name. */
+.loader-glow {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.loader-glow::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(70vw, 760px);
+    aspect-ratio: 1;
+    margin: calc(min(70vw, 760px) / -2) 0 0 calc(min(70vw, 760px) / -2);
+    border-radius: 50%;
+    /* closest-side: each colour fades out fully before the edge of the box,
+       so the glow has no visible outline. */
+    background:
+        radial-gradient(closest-side at 40% 45%, color-mix(in srgb, var(--c-a) 26%, transparent), transparent),
+        radial-gradient(closest-side at 60% 58%, color-mix(in srgb, var(--c-b) 22%, transparent), transparent);
+    animation: glowDrift 6s ease-in-out infinite alternate, loaderFadeIn 1.2s ease both;
+}
+
+@keyframes glowDrift {
+    from { transform: translate(-4%, -3%) scale(1); }
+    to { transform: translate(4%, 3%) scale(1.08); }
+}
+
+/* ---------- Cinematic finish: vignette + film grain ----------------------------- */
+/* Both sit over the word wall and the glow, but under the posters and the
+   name, so the photo stays clean. */
+
+/* Darker edges that pull the eye to the centre. Strong on the dark theme,
+   only a faint shadow on the light one (dark edges would look dirty there). */
+.loader-vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.12) 100%);
+}
+
+body.dark-mode .loader-vignette {
+    background: radial-gradient(ellipse at center, transparent 35%, rgba(0, 0, 0, 0.7) 100%);
+}
+
+/* Film grain: a small noise tile (SVG turbulence) on an oversized layer that
+   jumps to a new position a few times a second, so it flickers like real film.
+   The outer box clips it to the panel, so none of it shows below the panel
+   while it lifts. */
+.loader-grain {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.loader-grain::before {
+    content: '';
+    position: absolute;
+    inset: -50%;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.16;
+    mix-blend-mode: overlay;
+    animation: grainJump 0.9s steps(1) infinite;
+}
+
+@keyframes grainJump {
+    0% { transform: translate(0, 0); }
+    25% { transform: translate(-6%, 4%); }
+    50% { transform: translate(5%, -5%); }
+    75% { transform: translate(-3%, -6%); }
+}
+
+@keyframes loaderFadeIn {
+    from { opacity: 0; }
+}
+
+/* ---------- Corner texts ------------------------------------------------------ */
+
+.loader-top,
+.loader-bottom {
+    position: absolute;
+    left: var(--edge);
+    right: var(--edge);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    animation: loaderFadeIn 0.8s ease 0.5s both;
+}
+
+.loader-top {
+    top: var(--edge);
+    align-items: center;
+}
+
+.loader-bottom {
+    bottom: calc(var(--edge) + 6px);
+}
+
 .loader-logo {
-    position: relative;
-    z-index: 2;
-    width: 98px;
-    height: 98px;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
     background: #fff;
-    box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.6), 0 0 0 5px color-mix(in srgb, var(--c-a) 22%, transparent);
-    animation: logoBreath 2.4s ease-in-out infinite;
 }
 
-@keyframes logoBreath {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.06); }
-}
-
-/* Thin ring that turns around the logo. --angle is registered in creative.css,
-   which lets the gradient itself rotate. */
-.loader-ring {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    padding: 3px;
-    background: conic-gradient(from var(--angle), transparent 0deg, var(--c-a) 110deg, var(--c-b) 220deg, transparent 300deg);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-    animation: spinAngle 1.8s linear infinite;
-}
-
-/* A small light circling on the ring. */
-.loader-orbit {
-    position: absolute;
-    inset: 0;
-    animation: orbit 2.6s linear infinite;
-}
-
-.loader-orbit i {
-    position: absolute;
-    top: -4px;
-    left: calc(50% - 5px);
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--c-b);
-    box-shadow: 0 0 14px 3px var(--c-b);
-}
-
-@keyframes orbit {
-    to { transform: rotate(360deg); }
-}
-
-/* Soft rings that spread outward from the logo. */
-.loader-pulse {
-    position: absolute;
-    inset: 22px;
-    border-radius: 50%;
-    border: 2px solid color-mix(in srgb, var(--c-a) 55%, transparent);
-    opacity: 0;
-    animation: pulseOut 2.4s ease-out infinite;
-}
-
-.loader-pulse-late {
-    animation-delay: 1.2s;
-}
-
-@keyframes pulseOut {
-    0% { transform: scale(0.8); opacity: 0.7; }
-    100% { transform: scale(1.9); opacity: 0; }
-}
-
-/* ---------- Name and progress ------------------------------------------------ */
-
-.loader-name {
-    margin: 0;
+/* Large counter in the bottom-right corner. Each digit is a column showing one
+   cell of a vertical strip (0-9); Preloader.jsx slides the strips up, so the
+   digits roll like an odometer. The % sign is smaller and dimmer. */
+.loader-count {
+    display: flex;
+    align-items: flex-start;
     color: var(--text-1);
     font-family: var(--font-display);
-    font-size: 1.15rem;
-    font-weight: 600;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    animation: stageIn 0.9s var(--ease-out) 0.2s both;
+    font-size: clamp(3.4rem, 2rem + 7vw, 8rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+    text-transform: none;
 }
 
-.loader-progress {
-    position: relative;
-    width: min(220px, 60vw);
-    height: 4px;
+.odo-column {
+    display: block;
+    height: 1em;
     overflow: hidden;
-    border-radius: 99px;
-    background: color-mix(in srgb, var(--text-1) 14%, transparent);
 }
 
-.loader-bar {
+/* Pull the digits a little closer together, like tight display type. */
+.odo-column + .odo-column {
+    margin-left: -0.04em;
+}
+
+/* Rolls to its new digit quickly, then settles. */
+.odo-strip {
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: transform;
+}
+
+.odo-strip span {
+    display: block;
+    height: 1em;
+    text-align: center;
+}
+
+.loader-count small {
+    margin: 0.12em 0 0 0.06em;
+    color: var(--text-3);
+    font-size: 0.3em;
+    font-weight: 600;
+}
+
+/* Bottom-left caption: which poster is on top ("01 / 06 — TRINETRA").
+   Each new caption slides up into place. */
+.loader-caption {
+    display: inline-block;
+    overflow: hidden;
+    padding-bottom: 2px;
+}
+
+.loader-caption-text {
+    display: inline-block;
+    animation: captionIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes captionIn {
+    from { transform: translateY(100%); opacity: 0; }
+}
+
+/* Thin line along the bottom edge that fills from left to right. */
+.loader-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: color-mix(in srgb, var(--text-1) 8%, transparent);
+}
+
+.loader-line span {
     position: absolute;
     inset: 0;
-    border-radius: inherit;
     background: linear-gradient(90deg, var(--c-a), var(--c-b));
     transform: scaleX(0);
     transform-origin: left center;
 }
 
-.loader-percent {
-    color: var(--text-2);
-    font-size: 0.8rem;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.1em;
-    margin-top: -10px;
+/* ---------- Poster stack ------------------------------------------------------ */
+
+/* A zero-size point in the middle of the screen; every card is centred on it. */
+.loader-stack {
+    position: absolute;
+    /* Own layer: the cards' z-index only orders them among themselves, and the
+       name (later in the page) stays on top of the whole stack. */
+    z-index: 0;
+    top: 50%;
+    left: 50%;
+    transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1);
 }
 
+/* The stack sinks back a little as the panel lifts, for depth. */
+.preloader.is-leaving .loader-stack {
+    transform: scale(0.88);
+}
+
+/* Tilts the whole stack in 3D toward the pointer. --px / --py (-1..1) are
+   written on .preloader by Preloader.jsx (mouse only; they stay 0 otherwise). */
+.loader-stack-tilt {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform: perspective(1100px) rotateX(calc(var(--py, 0) * -9deg)) rotateY(calc(var(--px, 0) * 12deg));
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Project posters are 2:1. Only the top card and the one under it are shown. */
+.loader-card {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: clamp(260px, 44vw, 460px);
+    /* The site's global img rule caps images at 100% of their container, and
+       the stack is a zero-size point, so without this every card is 0px wide. */
+    max-width: none;
+    aspect-ratio: 2 / 1;
+    object-fit: cover;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--text-1) 8%, var(--bg-base)); /* shown if an image is slow */
+    box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.65);
+    transform: translate(-50%, -50%) rotate(var(--tilt));
+    visibility: hidden;
+}
+
+/* Posters are dimmed so the inverted name stays readable across busy artwork.
+   The photo (below) keeps its full brightness for the final reveal. */
+.loader-card:not(.is-photo) {
+    filter: brightness(0.6) saturate(0.85);
+}
+
+/* The photo the stack lands on is portrait (3:4), so the last card changes shape. */
+.loader-card.is-photo {
+    width: clamp(170px, 18vw, 240px);
+    aspect-ratio: 3 / 4;
+}
+
+.loader-card.is-previous {
+    z-index: 1;
+    visibility: visible;
+}
+
+/* The new top card wipes in from the bottom while settling from a swung angle. */
+.loader-card.is-current {
+    z-index: 2;
+    visibility: visible;
+    animation: cardLand 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes cardLand {
+    from {
+        clip-path: inset(100% 0 0 0 round 14px);
+        transform: translate(-50%, -38%) rotate(calc(var(--tilt) * -2)) scale(1.06);
+    }
+    to {
+        clip-path: inset(0 0 0 0 round 14px);
+    }
+}
+
+/* The photo does not wipe in like the posters: it drops onto the stack from
+   above the screen, big and turned, and settles with a small bounce (the
+   ease overshoots). Duration = PHOTO_DROP_MS in Preloader.jsx. */
+.loader-card.is-photo.is-current {
+    animation: photoDrop 0.8s cubic-bezier(0.34, 1.45, 0.64, 1) both;
+}
+
+@keyframes photoDrop {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -50%) translateY(-8vh) rotate(-8deg) scale(1.5);
+        box-shadow: 0 80px 120px -30px rgba(0, 0, 0, 0.45);
+    }
+    35% {
+        opacity: 1;
+    }
+}
+
+/* ...and knocks the poster under it aside, which slides off and fades. */
+.loader-stack.has-photo .loader-card.is-previous {
+    animation: knockAside 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.12s forwards;
+}
+
+@keyframes knockAside {
+    to {
+        opacity: 0;
+        transform: translate(-50%, -50%) translate(10%, 16%) rotate(calc(var(--tilt) + 10deg)) scale(0.9);
+    }
+}
+
+/* ---------- The photo's flight into the Home page ------------------------------ */
+
+/* A copy of the photo, outside the lifting panel. Preloader.jsx shows it at
+   the start of the exit and animates its box from the photo card to the Home
+   page's photo frame (same image, cropped from the top like there). */
+.loader-flyer {
+    display: none;
+    position: fixed;
+    background-size: cover;
+    background-position: center top;
+    pointer-events: none;
+}
+
+/* ---------- Name ------------------------------------------------------------- */
+
+.loader-center {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 18px;
+    padding: 0 var(--edge);
+    text-align: center;
+}
+
+/* The name is white with "difference" blending: it inverts where it crosses
+   a poster, and on the plain background it comes out light on a dark theme
+   and dark on a light theme.
+   (.loader-center must not get a z-index: that would isolate the blending
+   from the posters behind it.) */
+.loader-name {
+    margin: 0;
+    color: #fff;
+    mix-blend-mode: difference;
+    font-family: var(--font-display);
+    font-size: clamp(2.6rem, 1rem + 7vw, 7rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.045em;
+    /* Drifts a little against the stack's tilt, so the two feel like layers. */
+    transform: translate(calc(var(--px, 0) * -16px), calc(var(--py, 0) * -10px));
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Each word stays on one line (on a narrow phone the two words stack) and
+   clips its letters, so they appear to rise out of an invisible slot. */
+.loader-word {
+    display: inline-block;
+    margin: 0 0.12em;
+    overflow: hidden;
+    /* Room for letters that hang below the line, like "y". */
+    padding-bottom: 0.12em;
+    vertical-align: top;
+    white-space: nowrap;
+}
+
+/* Letters rise in from below one after another, and rise out on exit. */
+
+.loader-letter {
+    display: inline-block;
+    transform: translateY(110%);
+    animation: letterUp 0.9s var(--loader-ease) calc(0.15s + var(--i) * 0.035s) forwards;
+}
+
+@keyframes letterUp {
+    to { transform: translateY(0); }
+}
+
+/* On exit the letters slip up out of their slots a little faster than the
+   panel lifts, which gives the exit a sense of depth. */
+.preloader.is-leaving .loader-letter {
+    animation: letterOut 0.6s cubic-bezier(0.55, 0, 0.45, 1) calc(var(--i) * 0.01s) forwards;
+}
+
+@keyframes letterOut {
+    from { transform: translateY(0); }
+    to { transform: translateY(-110%); }
+}
+
+/* Everything except the name fades away as the panel starts to lift.
+   (An animation, not a transition: the entrance animations above would
+   otherwise keep overriding the opacity.) */
+.preloader.is-leaving .loader-top,
+.preloader.is-leaving .loader-bottom,
+.preloader.is-leaving .loader-line {
+    animation: loaderFadeOut 0.3s ease forwards;
+}
+
+@keyframes loaderFadeOut {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+/* ---------- The page underneath ------------------------------------------------ */
+
+/* While the loader fully covers the screen, the site underneath is built (so
+   it is ready to reveal) but not painted. Drawing the glass-heavy Home page
+   behind an opaque panel made the browser hold back the loader's own
+   animations for over half a second. Preloader.jsx removes the class as
+   soon as the panel starts to lift. */
+body.loader-covering #root > :not(.preloader) {
+    visibility: hidden;
+}
+
+/* The loader only ever reveals the Home page (App.jsx sends "/" to /home), so
+   while the panel lifts, the Home hero rises gently into place behind it.
+   Timed to end with the panel: 0.1s delay + 0.9s = EXIT_MS in Preloader.jsx. */
+body.loader-revealing .hero {
+    animation: loaderRevealRise 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.1s both;
+}
+
+@keyframes loaderRevealRise {
+    from { transform: translateY(14vh) scale(0.97); opacity: 0.5; }
+    to { transform: none; opacity: 1; }
+}
+
+/* ---------- Reduced motion ---------------------------------------------------- */
+
 @media (prefers-reduced-motion: reduce) {
-    .loader-ring,
-    .loader-orbit,
-    .loader-pulse,
-    .loader-logo {
+    .loader-letter,
+    .preloader.is-leaving .loader-letter {
+        transform: none;
         animation: none;
     }
 
-    .preloader {
+    .loader-glow::before,
+    .typewall-row,
+    .loader-grain::before,
+    .loader-top,
+    .loader-bottom,
+    .preloader.is-leaving .loader-top,
+    .preloader.is-leaving .loader-bottom {
+        animation: none;
+    }
+
+    .loader-panel,
+    .loader-stack,
+    .odo-strip {
         transition: none;
+    }
+
+    .loader-card.is-current,
+    .loader-card.is-photo.is-current,
+    .loader-stack.has-photo .loader-card.is-previous,
+    .loader-caption-text {
+        animation: none;
+    }
+
+    .loader-stack-tilt,
+    .loader-name {
+        transition: none;
+    }
+
+    body.loader-revealing .hero {
+        animation: none;
     }
 }
